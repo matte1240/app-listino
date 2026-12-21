@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ClipboardList, Trash2, Pencil, ChevronDown, Package, AlertTriangle, Loader2, Truck, CheckCircle, XCircle, Undo2, Plus, Clock, ShieldAlert, Calendar, MapPin, MessageSquare, Send, Warehouse } from "lucide-react";
+import { ClipboardList, Trash2, Pencil, ChevronDown, Package, AlertTriangle, Loader2, Truck, CheckCircle, XCircle, Undo2, Plus, Clock, ShieldAlert, Calendar, MapPin, MessageSquare, Send, Warehouse, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -490,6 +490,19 @@ function OrdersPageContent() {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {!isUnsent && !isCancelled && !showDeleteConfirm && (
+          <div className={cn("flex border-t border-border py-3.5 @xl:justify-end", inset)}>
+            <Button
+              variant="outline"
+              onClick={() => router.push(`/orders/${order.id}/print`)}
+              className="w-full justify-center text-primary @xl:w-auto"
+            >
+              <Printer />
+              Conferma d&apos;ordine PDF
+            </Button>
           </div>
         )}
 
