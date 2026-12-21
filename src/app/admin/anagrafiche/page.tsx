@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import UploadAnagrafiche from "@/components/UploadAnagrafiche";
 import { useAuth } from "@/lib/auth-context";
 import AdminBreadcrumb from "../AdminBreadcrumb";
@@ -39,6 +41,33 @@ export default function AdminAnagrafichePage() {
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [rapError, setRapError] = useState("");
   const [rapLoaded, setRapLoaded] = useState(false);
+
+  const [form, setForm] = useState({ codice: "", ragioneSociale: "", indirizzo: "", capCitta: "", partitaIva: "" });
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [createdName, setCreatedName] = useState("");
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    setCreating(true);
+    setCreateError("");
+    setCreatedName("");
+    try {
+      const res = await fetch("/api/anagrafiche", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Errore nel salvataggio");
+      setCreatedName(`${data.anagrafica.ragioneSociale} (codice ${data.anagrafica.codice})`);
+      setForm({ codice: "", ragioneSociale: "", indirizzo: "", capCitta: "", partitaIva: "" });
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Errore nel salvataggio");
+    } finally {
+      setCreating(false);
+    }
+  }
 
   const loadRapData = useCallback(async () => {
     setRapError("");
@@ -148,6 +177,47 @@ export default function AdminAnagrafichePage() {
             Colonne obbligatorie: <strong>Codice</strong> e <strong>Ragione Sociale</strong>.
           </p>
         </div>
+
+        <form onSubmit={handleCreate} className="rounded-2xl border bg-card p-4 flex flex-col gap-3">
+          <div>
+            <h2 className="font-semibold text-sm">Nuovo cliente manuale</h2>
+            <p className="text-xs text-muted-foreground mt-1">
+              Inserisci un cliente senza passare dal file Excel. Se lasci vuoto il codice ne viene assegnato uno
+              automatico (MAN-…); gli import Excel non lo sovrascrivono.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-xs font-medium sm:col-span-2">
+              Ragione sociale *
+              <Input value={form.ragioneSociale} required maxLength={200} onChange={(e) => setForm({ ...form, ragioneSociale: e.target.value })} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              Codice (opzionale)
+              <Input value={form.codice} maxLength={40} onChange={(e) => setForm({ ...form, codice: e.target.value })} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              Partita IVA
+              <Input value={form.partitaIva} maxLength={32} onChange={(e) => setForm({ ...form, partitaIva: e.target.value })} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              Indirizzo
+              <Input value={form.indirizzo} maxLength={200} onChange={(e) => setForm({ ...form, indirizzo: e.target.value })} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium">
+              CAP e città
+              <Input value={form.capCitta} maxLength={120} onChange={(e) => setForm({ ...form, capCitta: e.target.value })} />
+            </label>
+          </div>
+          {createError && <p className="text-sm text-destructive" role="alert">{createError}</p>}
+          {createdName && (
+            <p className="flex items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-300" role="status">
+              <CheckCircle2 className="h-4 w-4" /> Cliente aggiunto: {createdName}
+            </p>
+          )}
+          <Button type="submit" disabled={creating || !form.ragioneSociale.trim()} className="self-start">
+            {creating ? <><Loader2 className="animate-spin" /> Salvataggio…</> : <><UserPlus /> Aggiungi cliente</>}
+          </Button>
+        </form>
 
         <div className="rounded-2xl border bg-card p-4 flex flex-col gap-3">
           <div>
